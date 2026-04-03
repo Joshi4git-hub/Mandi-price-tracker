@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mandi Price Tracker — Know the Fair Rate</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1D9E75; --green-light: #E1F5EE; --green-dark: #085041;
+    --red: #E24B4A; --red-light: #FCEBEB; --red-dark: #791F1F;
+    --amber: #EF9F27; --amber-light: #FAEEDA;
+    --bg: #F7F7F5; --surface: #FFFFFF; --border: rgba(0,0,0,0.1);
+    --text: #1a1a18; --muted: #6b6b67; --subtle: #9e9e99;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { font-size: 17px; font-weight: 600; color: var(--green); display: flex; align-items: center; gap: 8px; }
+  .nav-logo span { font-size: 20px; }
+  .nav-tag { font-size: 11px; background: var(--green-light); color: var(--green-dark); padding: 3px 8px; border-radius: 20px; font-weight: 500; }
+
+  .hero { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1.75rem 1.5rem 1.5rem; text-align: center; }
+  .hero h1 { font-size: clamp(20px, 4vw, 30px); font-weight: 600; margin-bottom: 7px; }
+  .hero p { font-size: 14px; color: var(--muted); max-width: 480px; margin: 0 auto 1rem; line-height: 1.6; }
+  .hero-badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+  .badge.green { background: var(--green-light); color: var(--green-dark); }
+  .badge.amber { background: var(--amber-light); color: #633806; }
+  .badge.red { background: var(--red-light); color: var(--red-dark); }
+
+  .main { max-width: 920px; margin: 0 auto; padding: 1.5rem; }
+
+  /* REGION SELECTOR */
+  .region-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .region-wrap h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .region-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .region-select { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 14px; color: var(--text); background: var(--bg); outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6b67' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .region-select:focus { border-color: var(--green); }
+  .region-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--green-light); color: var(--green-dark); font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 20px; }
+  .region-pill span { font-size: 16px; }
+  .region-type { font-size: 11px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+  .region-type.state { background: #E6F1FB; color: #185FA5; }
+  .region-type.ut { background: #FAEEDA; color: #633806; }
+
+  /* SEARCH */
+  .search-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .search-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 14px; color: var(--text); background: var(--bg); outline: none; }
+  .search-row input:focus { border-color: var(--green); }
+  .search-row button { padding: 10px 20px; background: var(--green); color: #fff; border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .search-row button:hover { background: var(--green-dark); }
+  .search-row button:disabled { background: #ccc; cursor: not-allowed; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-btn { padding: 7px 16px; border-radius: 24px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; font-weight: 500; }
+  .filter-btn:hover { border-color: var(--green); color: var(--green); }
+  .filter-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .alert-banner { background: var(--amber-light); border: 1px solid #FAC775; border-radius: 10px; padding: 11px 14px; margin-bottom: 1.25rem; font-size: 13px; color: #633806; line-height: 1.6; display: none; }
+
+  .status-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 1rem; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .dot.loading { background: var(--amber); animation: blink 1s infinite; }
+  .dot.error { background: var(--red); }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.2} }
+
+  .section-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; position: relative; transition: box-shadow 0.15s; }
+  .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .card.spike { border-left: 3px solid var(--red); }
+  .card.drop { border-left: 3px solid var(--green); }
+  .card-emoji { font-size: 28px; margin-bottom: 8px; display: block; }
+  .card-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-price { font-size: 20px; font-weight: 600; color: var(--text); margin: 4px 0 2px; }
+  .card-unit { font-size: 11px; color: var(--subtle); }
+  .card-range { font-size: 11px; color: var(--subtle); margin-top: 2px; }
+  .card-change { font-size: 11px; font-weight: 600; margin-top: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 12px; }
+  .card-change.up { background: var(--red-light); color: var(--red-dark); }
+  .card-change.down { background: var(--green-light); color: var(--green-dark); }
+  .card-change.stable { background: #F1EFE8; color: #5F5E5A; }
+  .card-badge { position: absolute; top: 9px; right: 9px; font-size: 9px; padding: 2px 6px; border-radius: 6px; font-weight: 600; }
+  .card-badge.spike { background: var(--red-light); color: var(--red-dark); }
+  .card-badge.drop { background: var(--green-light); color: var(--green-dark); }
+
+  .skeleton { background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%); background-size: 200% 100%; border-radius: 12px; height: 140px; animation: shimmer 1.2s infinite; border: 1px solid var(--border); }
+  @keyframes shimmer { 0%{background-position:200% 0}100%{background-position:-200% 0} }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 1.5rem; display: none; }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .chart-sub { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 12px; }
+
+  .no-res { text-align: center; padding: 2.5rem 1rem; color: var(--muted); font-size: 14px; display: none; }
+
+  footer { text-align: center; padding: 2rem 1rem; font-size: 12px; color: var(--subtle); border-top: 1px solid var(--border); margin-top: 1rem; }
+  footer strong { color: var(--muted); }
+
+  @media (max-width: 480px) {
+    .main { padding: 1rem; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    nav { padding: 0 1rem; }
+    .region-row { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><span>🌾</span> MandiRate</div>
+  <div class="nav-tag">Live Prices · No Login</div>
+</nav>
+
+<div class="hero">
+  <h1>Know the Fair Price Before You Buy or Sell</h1>
+  <p>Region-specific wholesale mandi rates for vegetables, fruits & grains across India. For farmers and buyers — stop getting scammed.</p>
+  <div class="hero-badges">
+    <span class="badge green">No Login Required</span>
+    <span class="badge amber">All States & UTs</span>
+    <span class="badge red">Price Spike Alerts</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- REGION SELECTOR -->
+  <div class="region-wrap">
+    <h2>📍 Select Your Region</h2>
+    <div class="region-row">
+      <select class="region-select" id="regionSelect" onchange="onRegionChange()">
+        <option value="">-- Select State / Union Territory --</option>
+        <optgroup label="States">
+          <option value="Andhra Pradesh|state">Andhra Pradesh</option>
+          <option value="Arunachal Pradesh|state">Arunachal Pradesh</option>
+          <option value="Assam|state">Assam</option>
+          <option value="Bihar|state">Bihar</option>
+          <option value="Chhattisgarh|state">Chhattisgarh</option>
+          <option value="Goa|state">Goa</option>
+          <option value="Gujarat|state">Gujarat</option>
+          <option value="Haryana|state">Haryana</option>
+          <option value="Himachal Pradesh|state">Himachal Pradesh</option>
+          <option value="Jharkhand|state">Jharkhand</option>
+          <option value="Karnataka|state">Karnataka</option>
+          <option value="Kerala|state">Kerala</option>
+          <option value="Madhya Pradesh|state">Madhya Pradesh</option>
+          <option value="Maharashtra|state">Maharashtra</option>
+          <option value="Manipur|state">Manipur</option>
+          <option value="Meghalaya|state">Meghalaya</option>
+          <option value="Mizoram|state">Mizoram</option>
+          <option value="Nagaland|state">Nagaland</option>
+          <option value="Odisha|state">Odisha</option>
+          <option value="Punjab|state">Punjab</option>
+          <option value="Rajasthan|state">Rajasthan</option>
+          <option value="Sikkim|state">Sikkim</option>
+          <option value="Tamil Nadu|state">Tamil Nadu</option>
+          <option value="Telangana|state">Telangana</option>
+          <option value="Tripura|state">Tripura</option>
+          <option value="Uttar Pradesh|state">Uttar Pradesh</option>
+          <option value="Uttarakhand|state">Uttarakhand</option>
+          <option value="West Bengal|state">West Bengal</option>
+        </optgroup>
+        <optgroup label="Union Territories">
+          <option value="Andaman and Nicobar Islands|ut">Andaman and Nicobar Islands</option>
+          <option value="Chandigarh|ut">Chandigarh</option>
+          <option value="Dadra and Nagar Haveli and Daman and Diu|ut">Dadra and Nagar Haveli and Daman and Diu</option>
+          <option value="Delhi|ut">Delhi (NCT)</option>
+          <option value="Jammu and Kashmir|ut">Jammu and Kashmir</option>
+          <option value="Ladakh|ut">Ladakh</option>
+          <option value="Lakshadweep|ut">Lakshadweep</option>
+          <option value="Puducherry|ut">Puducherry</option>
+        </optgroup>
+      </select>
+      <div class="region-pill" id="regionPill" style="display:none">
+        <span id="regionFlag">📍</span>
+        <span id="regionName">—</span>
+        <span class="region-type" id="regionType"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-wrap">
+    <div class="search-label">Search any item</div>
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="e.g. tomato, onion, rice, mango, wheat..." />
+      <button id="fetchBtn" onclick="fetchPrices()">Get Prices</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" onclick="loadPreset('common', this)">⭐ Common</button>
+    <button class="filter-btn" onclick="loadPreset('vegetables', this)">🥦 Vegetables</button>
+    <button class="filter-btn" onclick="loadPreset('fruits', this)">🍎 Fruits</button>
+    <button class="filter-btn" onclick="loadPreset('grains', this)">🌾 Grains & Pulses</button>
+  </div>
+
+  <div class="alert-banner" id="alertBanner"></div>
+
+  <div class="status-bar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Select a region above, then choose a category</span>
+  </div>
+
+  <div class="section-label" id="gridLabel" style="display:none"></div>
+  <div class="grid" id="itemGrid"></div>
+  <div class="no-res" id="noRes">No results found. Try a different search.</div>
+
+  <div class="chart-card" id="chartCard">
+    <div class="chart-title">7-day price trend</div>
+    <div class="chart-sub">Wholesale price movement over the past week</div>
+    <div style="position:relative;width:100%;height:260px;"><canvas id="trendChart"></canvas></div>
+  </div>
+
+</div>
+
+<footer>
+  <strong>MandiRate</strong> · Prices are AI-estimated wholesale rates · Always verify at your local mandi · Built for farmers &amp; buyers across India
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const PRESETS = {
+  common: ['tomato','onion','potato','garlic','ginger','rice','wheat','dal'],
+  vegetables: ['tomato','onion','potato','cauliflower','brinjal','capsicum','carrot','spinach','bitter gourd','pumpkin','lady finger','cabbage'],
+  fruits: ['apple','banana','mango','papaya','watermelon','grapes','orange','guava','pomegranate','pineapple'],
+  grains: ['basmati rice','wheat','tur dal','moong dal','chana dal','urad dal','sugar','mustard oil']
+};
+
+const EMOJIS = {
+  tomato:'🍅',onion:'🧅',potato:'🥔',garlic:'🧄',ginger:'🫚',rice:'🌾',wheat:'🌾',dal:'🫘',
+  cauliflower:'🥦',brinjal:'🍆',capsicum:'🫑',carrot:'🥕',spinach:'🥬',pumpkin:'🎃',cabbage:'🥬',
+  apple:'🍎',banana:'🍌',mango:'🥭',papaya:'🟠',watermelon:'🍉',grapes:'🍇',orange:'🍊',
+  guava:'🟢',pomegranate:'🔴',pineapple:'🍍','bitter gourd':'🥒','lady finger':'🟢',
+  'basmati rice':'🌾','tur dal':'🫘','moong dal':'🟡','chana dal':'🟤','urad dal':'⚪',
+  sugar:'🍬','mustard oil':'🫙'
+};
+
+const STATE_FLAGS = {
+  'Andhra Pradesh':'🏔️','Arunachal Pradesh':'🌄','Assam':'🍵','Bihar':'🏛️','Chhattisgarh':'🌿',
+  'Goa':'🏖️','Gujarat':'🦁','Haryana':'🌾','Himachal Pradesh':'❄️','Jharkhand':'⛏️',
+  'Karnataka':'🌺','Kerala':'🥥','Madhya Pradesh':'🐯','Maharashtra':'🏙️','Manipur':'💃',
+  'Meghalaya':'☁️','Mizoram':'🌸','Nagaland':'🎵','Odisha':'🛕','Punjab':'🌻',
+  'Rajasthan':'🏜️','Sikkim':'🏔️','Tamil Nadu':'🎭','Telangana':'💎','Tripura':'🎋',
+  'Uttar Pradesh':'🕌','Uttarakhand':'🏔️','West Bengal':'🐟',
+  'Andaman and Nicobar Islands':'🏝️','Chandigarh':'🌹',
+  'Dadra and Nagar Haveli and Daman and Diu':'⚓','Delhi':'🏛️',
+  'Jammu and Kashmir':'🌷','Ladakh':'🏔️','Lakshadweep':'🐚','Puducherry':'🇫🇷'
+};
+
+let selectedRegion = '';
+let selectedRegionType = '';
+let chartInstance = null;
+let currentPreset = 'common';
+
+function getEmoji(name) {
+  const key = name.toLowerCase();
+  for (const [k, v] of Object.entries(EMOJIS)) { if (key.includes(k)) return v; }
+  return '🌿';
+}
+
+function onRegionChange() {
+  const val = document.getElementById('regionSelect').value;
+  if (!val) {
+    selectedRegion = '';
+    document.getElementById('regionPill').style.display = 'none';
+    setStatus('idle', 'Select a region above, then choose a category');
+    return;
+  }
+  const [name, type] = val.split('|');
+  selectedRegion = name;
+  selectedRegionType = type;
+
+  const pill = document.getElementById('regionPill');
+  pill.style.display = 'inline-flex';
+  document.getElementById('regionFlag').textContent = STATE_FLAGS[name] || '📍';
+  document.getElementById('regionName').textContent = name;
+  const typeEl = document.getElementById('regionType');
+  typeEl.textContent = type === 'state' ? 'State' : 'Union Territory';
+  typeEl.className = 'region-type ' + type;
+
+  const activeBtn = document.querySelector('.filter-btn.active');
+  loadPreset(currentPreset, activeBtn);
+}
+
+function setStatus(state, text) {
+  const d = document.getElementById('statusDot');
+  d.className = 'dot' + (state === 'loading' ? ' loading' : state === 'error' ? ' error' : '');
+  document.getElementById('statusText').textContent = text;
+}
+
+function showSkeletons(n) {
+  document.getElementById('itemGrid').innerHTML = Array(n).fill('<div class="skeleton"></div>').join('');
+  document.getElementById('gridLabel').style.display = 'block';
+  document.getElementById('gridLabel').textContent = 'Fetching prices...';
+  document.getElementById('chartCard').style.display = 'none';
+  document.getElementById('alertBanner').style.display = 'none';
+  document.getElementById('noRes').style.display = 'none';
+}
+
+async function fetchPrices() {
+  const raw = document.getElementById('searchInput').value.trim();
+  const items = raw ? raw.split(',').map(s => s.trim()).filter(Boolean) : null;
+  if (!items) { loadPreset(currentPreset, document.querySelector('.filter-btn.active')); return; }
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  await fetchAndRender(items);
+}
+
+async function loadPreset(key, el) {
+  currentPreset = key;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('searchInput').value = '';
+  if (!selectedRegion) {
+    setStatus('idle', '⬆ Please select your state or union territory first');
+    return;
+  }
+  await fetchAndRender(PRESETS[key]);
+}
+
+async function fetchAndRender(items) {
+  if (!selectedRegion) {
+    setStatus('idle', '⬆ Please select your state or union territory first');
+    return;
+  }
+  const btn = document.getElementById('fetchBtn');
+  btn.disabled = true; btn.textContent = 'Fetching...';
+  setStatus('loading', `Searching wholesale prices in ${selectedRegion} for ${items.length} items...`);
+  showSkeletons(items.length);
+
+  const regionContext = selectedRegion
+    ? `The user is from ${selectedRegion}, India (${selectedRegionType === 'ut' ? 'Union Territory' : 'State'}). Give prices specific to the wholesale mandis and APMC markets in ${selectedRegion}. Account for regional price variations — for example Kerala prices for coconut differ from Punjab, Maharashtra onion prices differ from Bihar, etc.`
+    : 'Give average Indian wholesale mandi prices.';
+
+  const prompt = `You are a mandi price data assistant for India. ${regionContext}
+
+For the following items, give TODAY's approximate wholesale mandi/APMC price in ${selectedRegion || 'India'} (in ₹).
+
+Items: ${items.join(', ')}
+
+Reply ONLY with a valid JSON array. No explanation, no markdown, no backticks. Each object:
+- name (string)
+- price (number in ₹)
+- unit (string e.g. "per kg", "per dozen", "per quintal")
+- change (number, % change vs last week, positive=increase)
+- min (number, min market price in this region)
+- max (number, max market price in this region)
+- trend (array of 7 numbers, daily prices oldest to today)
+- regional_note (short string, 1 sentence about why price is this level in ${selectedRegion}, e.g. "Local harvest season keeping prices low" or "High demand during festival period")
+
+Use realistic current Indian wholesale mandi prices adjusted for ${selectedRegion}.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b => b.type === 'text' ? b.text : '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderCards(parsed);
+    renderChart(parsed.slice(0, 6));
+    setStatus('ok', `Prices for ${selectedRegion} · ${parsed.length} items · ${new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'})}`);
+  } catch(e) {
+    setStatus('error', 'Live fetch failed — showing estimated prices');
+    renderFallback(items);
+  }
+  btn.disabled = false; btn.textContent = 'Get Prices';
+}
+
+function renderCards(data) {
+  const grid = document.getElementById('itemGrid');
+  const label = document.getElementById('gridLabel');
+  label.style.display = 'block';
+  const regionLabel = selectedRegion ? ` · ${selectedRegion}` : '';
+  label.textContent = `Today's wholesale rates${regionLabel} · ${data.length} items`;
+
+  const alerts = data.filter(i => Math.abs(i.change) >= 15);
+  const banner = document.getElementById('alertBanner');
+  if (alerts.length > 0) {
+    banner.style.display = 'block';
+    banner.innerHTML = '⚠️ <strong>Price Alert in ' + (selectedRegion || 'your region') + ':</strong> ' + alerts.map(a => {
+      const dir = a.change > 0 ? `▲ up ${Math.round(a.change)}%` : `▼ down ${Math.round(Math.abs(a.change))}%`;
+      return `${getEmoji(a.name)} <strong>${a.name}</strong> ${dir}`;
+    }).join(' &nbsp;·&nbsp; ');
+  } else {
+    banner.style.display = 'none';
+  }
+
+  grid.innerHTML = data.map(item => {
+    const cc = item.change > 0 ? 'up' : item.change < 0 ? 'down' : 'stable';
+    const ci = item.change > 0 ? '▲' : item.change < 0 ? '▼' : '—';
+    const ct = item.change !== 0 ? `${ci} ${Math.round(Math.abs(item.change))}%` : '— Stable';
+    const cls = item.change >= 15 ? 'card spike' : item.change <= -15 ? 'card drop' : 'card';
+    const bdg = item.change >= 15 ? '<span class="card-badge spike">Spike</span>' : item.change <= -15 ? '<span class="card-badge drop">Drop</span>' : '';
+    const note = item.regional_note ? `<div style="font-size:10px;color:var(--subtle);margin-top:5px;line-height:1.4;">${item.regional_note}</div>` : '';
+    return `<div class="${cls}">
+      ${bdg}
+      <span class="card-emoji">${getEmoji(item.name)}</span>
+      <div class="card-name">${item.name}</div>
+      <div class="card-price">₹${Math.round(item.price)}</div>
+      <div class="card-unit">${item.unit}</div>
+      <div class="card-range">Range: ₹${Math.round(item.min)}–₹${Math.round(item.max)}</div>
+      <span class="card-change ${cc}">${ct}</span>
+      ${note}
+    </div>`;
+  }).join('');
+}
+
+function renderChart(data) {
+  const card = document.getElementById('chartCard');
+  card.style.display = 'block';
+  const labels = ['6d ago','5d ago','4d ago','3d ago','2d ago','Yesterday','Today'];
+  const colors = ['#1D9E75','#E24B4A','#378ADD','#EF9F27','#D85A30','#D4537E'];
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  chartInstance = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: data.map((item, i) => ({
+        label: item.name,
+        data: item.trend,
+        borderColor: colors[i % colors.length],
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointRadius: 3,
+        tension: 0.35
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:11}, padding:12, boxWidth:10, boxHeight:10 } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ₹${ctx.parsed.y}` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => `₹${v}`, font:{size:11} }, grid:{ color:'rgba(0,0,0,0.05)' } },
+        x: { ticks: { font:{size:11} }, grid:{ display:false } }
+      }
+    }
+  });
+}
+
+function renderFallback(items) {
+  const base = {tomato:28,onion:22,potato:18,garlic:120,ginger:80,rice:50,wheat:28,dal:110,apple:120,banana:40,mango:80};
+  const data = items.map(name => {
+    const k = name.toLowerCase();
+    const p = base[k] || Math.floor(25 + Math.random()*80);
+    const ch = Math.floor(-10 + Math.random()*22);
+    return { name, price:p, unit:'per kg', change:ch, min:Math.round(p*0.85), max:Math.round(p*1.15),
+      trend: Array.from({length:7},(_,i)=>Math.max(1, Math.round(p*(1-(ch/100)*((6-i)/6))))),
+      regional_note: 'Estimated price — select region for accurate local rates' };
+  });
+  renderCards(data); renderChart(data.slice(0,6));
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') fetchPrices(); });
+setStatus('idle', 'Select your state or union territory to get started');
+</script>
+</body>
+</html>
